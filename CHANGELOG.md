@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed the lint step that stopped CI before the tests ran.
+- Added an overview, a table of the leak examples, and a repository layout to the README, and made its formulas render on GitHub.
+
 ## 0.3.1 — 2026-11-11
 
 - Preserved missing source positions during calendar shifts and rejected calendars containing missing sessions.

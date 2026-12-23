@@ -4,9 +4,9 @@
 
 ### Transform prefix invariance
 
-\[
+$$
 F(D_{1:t}) \stackrel{?}{=} F(D_{1:T})_t
-\]
+$$
 
 This detects future dependence entering through supplied rows. Inputs must be uniquely indexed and time-sorted; TimeSafe never silently reorders them.
 

@@ -1,11 +1,15 @@
 # TimeSafe Quant
 
+[![CI](https://github.com/ZZZZYANWANG/TimeSafe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ZZZZYANWANG/TimeSafe/actions/workflows/ci.yml)
+
 **Executable temporal-integrity contracts for quantitative research pipelines.**
 
 > A backtest can report what a strategy earned. TimeSafe asks a prior question:
 > **was every historical feature, fitted state, label, and split legally available at the time?**
 
-TimeSafe is a small, platform-neutral Python library for detecting hidden future-data dependence. It audits four distinct failure surfaces:
+TimeSafe is a small, platform-neutral Python library that finds hidden use of future data in quantitative research code. It reruns your own factor or model code with and without the data that would not have existed yet, and reports whether any historical output changed and where it first changed. For a pipeline split into named steps, it also reports the first step that leaks.
+
+It audits four distinct failure surfaces:
 
 1. **Pure transforms** — does appending future rows rewrite a historical factor or prediction?
 2. **Trainable pipelines** — does a freshly rebuilt model change when its fitting code can see future rows?
@@ -13,6 +17,39 @@ TimeSafe is a small, platform-neutral Python library for detecting hidden future
 4. **Labels and splits** — are decision, execution, exit, label maturity, purge, safety gap, and embargo mutually consistent?
 
 TimeSafe does **not** replace a backtester, CPCV/DSR/PBO library, experiment tracker, optimizer, or execution simulator. It is intended to sit beside JoinQuant, Qlib, vectorbt, skfolio/mlfinpy, MLflow, scikit-learn, or an internal platform.
+
+### See it work
+
+```bash
+git clone https://github.com/ZZZZYANWANG/TimeSafe.git
+cd TimeSafe
+pip install -e .
+python examples/leakage_gallery.py
+```
+
+The gallery runs on synthetic data and finishes in seconds. Together with the [ACTR-20 experiment](experiments/actr20_public/README.md), it covers six deliberate leaks and the legal versions they are compared with:
+
+| Case | Where | Verdict |
+|---|---|---|
+| Causal EMA (legal) | [gallery](examples/leakage_gallery.py) | `PASS` |
+| Expanding z-score (legal) | gallery | `PASS` |
+| Full-sample z-score | gallery | `FAIL` |
+| Centered rolling mean | gallery | `FAIL` |
+| Full-sample PCA | gallery | `FAIL` |
+| Backfill from future rows | gallery | `FAIL` |
+| Model trained only on matured labels (legal) | [ACTR-20](experiments/actr20_public/results/reference_v031/ACTR20_TIMESAFE_EXPERIMENT.md) | `WARN`: no change found, sampled checkpoints |
+| Model trained on the full sample | ACTR-20 | `FAIL` |
+| Model trained on labels that had not matured | ACTR-20 | `FAIL` |
+
+### Repository layout
+
+| Path | Content |
+|---|---|
+| [`src/timesafe_quant/`](src/timesafe_quant) | the library and the `timesafe` command |
+| [`examples/`](examples) | leakage gallery and minimal API examples |
+| [`experiments/actr20_public/`](experiments/actr20_public) | audit of a real, anonymized model, with stored results |
+| [`tests/`](tests) | unit, property-based and adversarial tests |
+| [`docs/`](docs) | [design](docs/design.md), [limitations](docs/limitations.md), [中文说明](docs/research_note_zh.md) |
 
 ---
 
@@ -30,11 +67,11 @@ Look-ahead leakage is often subtler than `shift(-1)`:
 - forward-return labels entering training before they mature;
 - train/test rows whose label information intervals overlap.
 
-For a deterministic transform \(F\), TimeSafe tests prefix invariance:
+For a deterministic transform $F$, TimeSafe tests prefix invariance:
 
-\[
+$$
 F(D_{1:t}) \stackrel{?}{=} F(D_{1:T})_t.
-\]
+$$
 
 For trainable pipelines it rebuilds **fresh estimator state** at every checkpoint. For already materialized values it perturbs the table according to an explicit availability contract. For labels it compiles an event-aware information interval and constructs purge/embargo masks.
 
@@ -42,9 +79,13 @@ For trainable pipelines it rebuilds **fresh estimator state** at every checkpoin
 
 ## Install
 
+From a clone of this repository:
+
 ```bash
 pip install -e .
 ```
+
+The package is not on PyPI. The PyPI project named `timesafe` is unrelated to this one.
 
 For scikit-learn estimator cloning:
 

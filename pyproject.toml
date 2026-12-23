@@ -75,6 +75,11 @@ target-version = "py310"
 select = ["E", "F"]
 ignore = ["E501"]
 
+[tool.ruff.lint.per-file-ignores]
+# The stored ACTR-20 evidence records a hash that covers this file, so its one
+# unused variable is allowed here instead of being edited away.
+"experiments/actr20_public/audit_worker.py" = ["F841"]
+
 [tool.mypy]
 python_version = "3.10"
 warn_return_any = true
